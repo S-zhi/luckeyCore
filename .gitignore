@@ -9,4 +9,6 @@
 /logs/*
 /config/config.yaml
 /docs/*
-
+.DS_Store
+/uploads/**/front_*_XXXXXX_*.pt
+/uploads/**/front_*_XXXXXX_*.zip
