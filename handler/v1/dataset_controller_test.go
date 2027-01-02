@@ -150,7 +150,7 @@ func TestDatasetAPI(t *testing.T) {
 		assert.NoError(t, err)
 		assert.NotZero(t, created.ID)
 
-		localPath := filepath.Join(service.DefaultBackendDatasetsRoot, created.FileName)
+		localPath := filepath.Join(service.NewArtifactPathService().BackendDatasetsRoot, created.FileName)
 		err = os.MkdirAll(filepath.Dir(localPath), 0o755)
 		assert.NoError(t, err)
 		content := []byte("mock dataset archive content")
@@ -318,7 +318,7 @@ func TestDatasetAPI(t *testing.T) {
 		assert.NoError(t, err)
 		assert.NotZero(t, created.ID)
 
-		localPath := filepath.Join(service.DefaultBackendDatasetsRoot, created.FileName)
+		localPath := filepath.Join(service.NewArtifactPathService().BackendDatasetsRoot, created.FileName)
 		err = os.MkdirAll(filepath.Dir(localPath), 0o755)
 		assert.NoError(t, err)
 		err = os.WriteFile(localPath, []byte("to-delete"), 0o644)

@@ -2,6 +2,8 @@ package service
 
 import (
 	"errors"
+	"lucky_project/config"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -14,8 +16,8 @@ const (
 	StorageTargetBaiduNetdisk = "baidu_netdisk"
 	StorageTargetOtherLocal   = "other_local"
 
-	DefaultBackendWeightsRoot  = "/Users/wenzhengfeng/code/go/lucky_project/weights"
-	DefaultBackendDatasetsRoot = "/Users/wenzhengfeng/code/go/lucky_project/datasets"
+	DefaultBackendWeightsRoot  = ArtifactCategoryWeights
+	DefaultBackendDatasetsRoot = ArtifactCategoryDatasets
 	DefaultBaiduWeightsRoot    = "/project/luckyProject/weights"
 	DefaultBaiduDatasetsRoot   = "/project/luckyProject/datasets"
 	DefaultOtherWeightsRoot    = "/project/luckyProject/weights"
@@ -44,14 +46,31 @@ type ArtifactPathService struct {
 }
 
 func NewArtifactPathService() *ArtifactPathService {
-	return &ArtifactPathService{
-		BackendWeightsRoot:  DefaultBackendWeightsRoot,
-		BackendDatasetsRoot: DefaultBackendDatasetsRoot,
+	var storage config.StorageConfig
+	if config.AppConfig != nil {
+		storage = config.AppConfig.Storage
+	}
+	root, err := filepath.Abs(storage.Root)
+	if err != nil {
+		root = "."
+	}
+	svc := &ArtifactPathService{
+		BackendWeightsRoot:  filepath.Join(root, DefaultBackendWeightsRoot),
+		BackendDatasetsRoot: filepath.Join(root, DefaultBackendDatasetsRoot),
 		BaiduWeightsRoot:    DefaultBaiduWeightsRoot,
 		BaiduDatasetsRoot:   DefaultBaiduDatasetsRoot,
 		OtherWeightsRoot:    DefaultOtherWeightsRoot,
 		OtherDatasetsRoot:   DefaultOtherDatasetsRoot,
 	}
+	if storage.BaiduRoot != "" {
+		svc.BaiduWeightsRoot = path.Join(storage.BaiduRoot, ArtifactCategoryWeights)
+		svc.BaiduDatasetsRoot = path.Join(storage.BaiduRoot, ArtifactCategoryDatasets)
+	}
+	if storage.OtherLocalRoot != "" {
+		svc.OtherWeightsRoot = path.Join(storage.OtherLocalRoot, ArtifactCategoryWeights)
+		svc.OtherDatasetsRoot = path.Join(storage.OtherLocalRoot, ArtifactCategoryDatasets)
+	}
+	return svc
 }
 
 func (s *ArtifactPathService) NormalizeCategory(category string) (string, error) {

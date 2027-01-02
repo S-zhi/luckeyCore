@@ -8,14 +8,15 @@
 - 文件上传（模型、数据集）
 - 百度网盘下载到本地
 - `storage_server` 多值管理（JSON 数组语义）
-- 基于固定目录 + 文件名的路径解析（避免依赖 DB 中历史路径字符串）
+- 基于配置目录 + 文件名的路径解析（避免依赖 DB 中历史路径字符串）
 
-## 固定存储路径策略
+## 存储路径策略
+以下为默认路径。`storage.root` 默认为启动工作目录，可通过 `LUCKEY_STORAGE_ROOT` 或 `STORAGE_ROOT` 修改。
 系统统一按 `weights/datasets` 分类，并通过 `storage_target` 选择根目录：
 
 - `backend`
-  - weights: `/Users/wenzhengfeng/code/go/lucky_project/weights`
-  - datasets: `/Users/wenzhengfeng/code/go/lucky_project/datasets`
+  - weights: `./weights`
+  - datasets: `./datasets`
 - `baidu_netdisk`
   - weights: `/project/luckyProject/weights`
   - datasets: `/project/luckyProject/datasets`
@@ -87,7 +88,7 @@ Base URL: `http://localhost:8080/v1`
 - `storage_target`（可选，默认 `backend`）
 - `storage_server`（可选，记录层字段）
 - `upload_to_baidu`（可选）
-- `subdir`（可选，兼容字段，固定路径模式下已忽略）
+- `subdir`（可选，兼容字段，已忽略）
 
 返回包含：
 - `file_name`
@@ -124,7 +125,7 @@ Base URL: `http://localhost:8080/v1`
 行为：
 - 后端先读取该模型的 `storage_server` 列表与 `weight_name`。
 - 若后端本地目录已存在文件：直接以附件流返回给浏览器下载。
-- 若本地不存在且 `storage_server` 包含 `baidu_netdisk`：先从百度网盘固定路径下载到后端本地目录，再返回附件流。
+- 若本地不存在且 `storage_server` 包含 `baidu_netdisk`：先从百度网盘配置的路径下载到后端本地目录，再返回附件流。
 - 下载成功后会自动把 `backend` 追加到 `storage_server`（数组语义）。
 
 ## 百度下载（记录驱动模式）
@@ -169,38 +170,35 @@ comment '模型资产表';
 ```
 
 ## 快速启动
-### 1. 配置
-编辑 `config/config.yaml`：
-```yaml
-server:
-  port: 8080
 
-db:
-  driver: mysql
-  host: 127.0.0.1
-  port: 3306
-  user: root
-  password: your_password
-  dbname: luckydb
+### Docker Compose
 
-baidu_pan:
-  access_token: ""
-  is_svip: true
-  log_path: "logs/baiduPanSDK.log"
-
-log:
-  path: "logs/server.log"
-```
-
-### 2. 启动服务
 ```bash
-go run main.go
+cp .env.example .env
+# 替换 MYSQL_ROOT_PASSWORD 和 MYSQL_PASSWORD 占位符
+make docker-up
+docker compose ps
 ```
 
-### 3. 运行测试
+Compose 启动 MySQL 8、Redis 7 和后端。制品持久化到命名卷。使用 `make docker-down` 停止服务。
+
+### 本地运行
+
+准备符合 `go.mod` 的 Go、已创建数据库的 MySQL 以及 Redis。在仓库根目录执行以下命令。
+
 ```bash
-go test ./...
+cp config/config.example.yaml config/config.yaml
+# 填写 MySQL 和 Redis 连接信息
+make run
 ```
+
+默认启动日志为 `服务已启动，监听端口 8080...`。访问 `curl -fsS http://localhost:8080/health` 可验证存活，正常返回 `{"status":"ok"}`。
+
+`LUCKEY_CONFIG_PATH` 指定配置文件。缺少文件时仍可通过环境变量启动。常用变量包括 `DB_HOST`、`DB_USER`、`DB_PASSWORD`、`DB_NAME`、`REDIS_HOST`、`REDIS_PASSWORD`、`SERVER_PORT`、`CORS_ALLOWED_ORIGINS` 和 `BAIDU_ACCESS_TOKEN`。带 `LUCKEY_` 前缀的变量优先。Compose 自动读取 `.env`，本地进程需要显式导出变量。
+
+SSH 默认验证 `SSH_KNOWN_HOSTS` 或 `~/.ssh/known_hosts`。缺少可信文件时传输失败。`SSH_INSECURE_IGNORE_HOST_KEY=true` 会关闭验证并输出警告。
+
+运行 `make test` 执行单元测试。准备独立测试环境后，使用 `LUCKEY_RUN_INTEGRATION_TESTS=1 go test -p 2 -count=1 -timeout 90s -v ./...` 启用集成测试。依赖不可用时集成测试会跳过。详见[启动指南和环境变量表](BACKEND_STARTUP.md)。
 
 ## 说明
 - 更完整字段说明与响应示例请查看 `API_DOC.md`。

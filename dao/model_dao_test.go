@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"lucky_project/config"
 	"lucky_project/dao"
 	"lucky_project/entity"
+	"lucky_project/internal/testutil"
 	"os"
 	"testing"
 	"time"
@@ -16,18 +16,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	// 切换到项目根目录读取配置
-	os.Chdir("..")
-
-	// 初始化配置
-	if err := config.InitConfig(); err != nil {
-		panic(err)
-	}
-
-	// 初始化数据库
-	if err := config.InitDB(); err != nil {
-		panic(err)
-	}
+	testutil.InitIntegration("..")
 
 	// 运行测试
 	code := m.Run()

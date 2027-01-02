@@ -5,10 +5,10 @@
 ## 1. 接口入口
 
 - 路由注册：
-  - `/Users/wenzhengfeng/code/go/lucky_project/router/http_router.go`
+  - `router/http_router.go`
   - `models.POST("/upload", modelController.UploadModelFile)`
 - Controller 实现：
-  - `/Users/wenzhengfeng/code/go/lucky_project/handler/v1/model_controller.go`
+  - `handler/v1/model_controller.go`
   - `func (c *ModelController) UploadModelFile(ctx *gin.Context)`
 
 请求方式：
@@ -40,8 +40,8 @@
 ## 3. Service 详细逻辑
 
 核心实现文件：
-- `/Users/wenzhengfeng/code/go/lucky_project/service/upload_service.go`
-- `/Users/wenzhengfeng/code/go/lucky_project/service/artifact_path_service.go`
+- `service/upload_service.go`
+- `service/artifact_path_service.go`
 
 ### 3.1 预校验
 
@@ -79,7 +79,7 @@
 - 返回 `size`（字节）
 
 默认模型根路径：
-- backend: `/Users/wenzhengfeng/code/go/lucky_project/weights`
+- backend: `./weights`
 - baidu: `/project/luckyProject/weights`
 - other: `/project/luckyProject/weights`
 
@@ -93,9 +93,9 @@
 ## 4. MySQL 文件大小同步逻辑
 
 关键文件：
-- `/Users/wenzhengfeng/code/go/lucky_project/handler/v1/model_controller.go`
-- `/Users/wenzhengfeng/code/go/lucky_project/service/model_service.go`
-- `/Users/wenzhengfeng/code/go/lucky_project/dao/model_dao.go`
+- `handler/v1/model_controller.go`
+- `service/model_service.go`
+- `dao/model_dao.go`
 
 步骤：
 1. Controller 在上传完成后调用：
@@ -111,9 +111,9 @@
 ## 5. Redis + SSH 核心服务器上传逻辑
 
 关键文件：
-- `/Users/wenzhengfeng/code/go/lucky_project/handler/v1/model_controller.go`
-- `/Users/wenzhengfeng/code/go/lucky_project/service/core_server_redis_service.go`
-- `/Users/wenzhengfeng/code/go/lucky_project/service/ssh_artifact_transfer_service.go`
+- `handler/v1/model_controller.go`
+- `service/core_server_redis_service.go`
+- `service/ssh_artifact_transfer_service.go`
 
 步骤：
 1. Controller 从 `core_server_key`（或 `core_server_name`）读取核心服务器标识。

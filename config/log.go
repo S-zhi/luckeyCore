@@ -77,6 +77,9 @@ func GetLogger() *slog.Logger {
 	loggerInitM.Lock()
 	defer loggerInitM.Unlock()
 
+	if AppConfig == nil && AppLogger == nil {
+		return slog.Default()
+	}
 	if AppLogger != nil {
 		return AppLogger
 	}

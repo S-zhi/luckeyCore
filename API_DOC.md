@@ -3,6 +3,8 @@
 本文档基于当前代码实现与数据库映射（`models` / `datasets` / `lucky_model_training_result`）整理。
 
 ## 1. 基本信息
+- `GET /health` 无需认证，正常返回 HTTP 200 和 `{"status":"ok"}`。
+- 下文示例使用默认路径。`./weights` 和 `./datasets` 相对于 `storage.root`（默认启动工作目录，可用 `LUCKEY_STORAGE_ROOT` 或 `STORAGE_ROOT` 覆盖）。远端根目录由 `storage.baidu_root` 和 `storage.other_local_root` 配置。
 - Base URL: `http://localhost:8080/v1`
 - Content-Type: `application/json`
 
@@ -126,7 +128,7 @@ curl -X PATCH "http://localhost:8080/v1/models/1" \
   - `storage_target` (可选): 存储目标，支持 `backend|baidu_netdisk|other_local`，默认 `backend`
   - `storage_server` (可选): 记录层的存储标识（兼容字段，不参与路径计算），默认 `backend`
   - `upload_to_baidu` (可选): 是否上传到百度网盘，布尔值，默认 `false`。支持 `true/false/1/0/t/f`。
-  - `subdir` (可选): 兼容字段，已废弃；固定目录模式下忽略。
+  - `subdir` (可选): 兼容字段，已废弃；已忽略。
 - 返回:
   - `file_name`: 保存后的文件名（不追加哈希）
   - `storage_target`: 最终存储目标
@@ -135,16 +137,16 @@ curl -X PATCH "http://localhost:8080/v1/models/1" \
   - `weight_size_mb`: 上传文件大小（MB，保留 3 位小数）
   - `mysql_updated`: 是否命中并更新了 models 表中的 `weight_size_mb`
   - `mysql_affected`: 本次 MySQL 更新影响行数
-  - `paths`: 三类固定路径（`backend_path` / `baidu_path` / `other_local_path`）
+  - `paths`: 三类存储路径（`backend_path` / `baidu_path` / `other_local_path`）
   - `storage_server`: 记录层存储标识（兼容）
   - `upload_to_baidu`: 本次请求是否要求上传百度网盘
   - `baidu_uploaded`: 百度网盘是否上传成功
   - `baidu_path`: 百度网盘目标路径（仅在 `baidu_uploaded=true` 时有值）
-  - 固定目录:
-    - 后端: `/Users/wenzhengfeng/code/go/lucky_project/weights`
+  - 默认存储目录:
+    - 后端: `./weights`
     - 百度网盘: `/project/luckyProject/weights`
     - 其他本地: `/project/luckyProject/weights`
-  - 当目标为 `baidu_netdisk` 时，后端会先写入后端固定目录，再上传到百度网盘固定目录。
+  - 当目标为 `baidu_netdisk` 时，后端会先写入后端存储目录，再上传到百度网盘存储目录。
 
 示例：
 ```bash
@@ -184,7 +186,7 @@ curl -X PATCH "http://localhost:8080/v1/models/1/storage-server" \
 - Content-Type: 浏览器附件流（`application/octet-stream`）
 - 说明:
   - 服务端会先读取模型记录的 `storage_server` 列表与 `weight_name`。
-  - 若后端本地已存在该文件（`/Users/wenzhengfeng/code/go/lucky_project/weights/{weight_name}`），直接返回文件附件流。
+  - 若后端本地已存在该文件（`./weights/{weight_name}`），直接返回文件附件流。
   - 若本地不存在且 `storage_server` 包含 `baidu_netdisk`，则先从百度网盘路径 `/project/luckyProject/weights/{weight_name}` 下载到后端本地，再返回附件流。
   - 当从百度下载成功后，会自动将 `backend` 追加到该模型的 `storage_server`。
 - 常见错误:
@@ -202,7 +204,7 @@ curl -L -o model.pt "http://localhost:8080/v1/models/123/download"
   - `file_name` (必填): 模型文件名（即 `weight_name`）
 - 行为:
   - 按 `weight_name` 删除 models 表记录（可能删除多条）
-  - 尝试删除后端本地文件 `/Users/wenzhengfeng/code/go/lucky_project/weights/{file_name}`
+  - 尝试删除后端本地文件 `./weights/{file_name}`
 - 返回:
   - `file_name`
   - `deleted_records`
@@ -280,22 +282,22 @@ curl -L -o model.pt "http://localhost:8080/v1/models/123/download"
   - `storage_target` (可选): 存储目标，支持 `backend|baidu_netdisk|other_local`，默认 `backend`
   - `storage_server` (可选): 记录层的存储标识（兼容字段，不参与路径计算），默认 `backend`
   - `upload_to_baidu` (可选): 是否上传到百度网盘，布尔值，默认 `false`。支持 `true/false/1/0/t/f`。
-  - `subdir` (可选): 兼容字段，已废弃；固定目录模式下忽略。
+  - `subdir` (可选): 兼容字段，已废弃；已忽略。
 - 返回:
   - `file_name`: 保存后的文件名（不追加哈希）
   - `storage_target`: 最终存储目标
   - `resolved_path`: 本次后端实际写入路径
   - `saved_path`: 兼容字段，同 `resolved_path`
-  - `paths`: 三类固定路径（`backend_path` / `baidu_path` / `other_local_path`）
+  - `paths`: 三类存储路径（`backend_path` / `baidu_path` / `other_local_path`）
   - `storage_server`: 记录层存储标识（兼容）
   - `upload_to_baidu`: 本次请求是否要求上传百度网盘
   - `baidu_uploaded`: 百度网盘是否上传成功
   - `baidu_path`: 百度网盘目标路径（仅在 `baidu_uploaded=true` 时有值）
-  - 固定目录:
-    - 后端: `/Users/wenzhengfeng/code/go/lucky_project/datasets`
+  - 默认存储目录:
+    - 后端: `./datasets`
     - 百度网盘: `/project/luckyProject/datasets`
     - 其他本地: `/project/luckyProject/datasets`
-  - 当目标为 `baidu_netdisk` 时，后端会先写入后端固定目录，再上传到百度网盘固定目录。
+  - 当目标为 `baidu_netdisk` 时，后端会先写入后端存储目录，再上传到百度网盘存储目录。
 
 示例：
 ```bash
