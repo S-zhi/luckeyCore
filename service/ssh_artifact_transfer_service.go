@@ -14,6 +14,8 @@ import (
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/crypto/ssh/knownhosts"
+	"lucky_project/config"
 )
 
 const (
@@ -1001,6 +1003,26 @@ type sshSFTPClient struct {
 	sftpClient *sftp.Client    // SFTP客户端
 }
 
+func sshHostKeyCallback(cfg config.SSHConfig) (ssh.HostKeyCallback, error) {
+	if cfg.InsecureIgnoreHostKey {
+		serviceLogger().Warn("SSH_INSECURE_IGNORE_HOST_KEY enabled: SSH host key verification is disabled")
+		return ssh.InsecureIgnoreHostKey(), nil
+	}
+	file := cfg.KnownHosts
+	if file == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, fmt.Errorf("set SSH_KNOWN_HOSTS: %w", err)
+		}
+		file = filepath.Join(home, ".ssh", "known_hosts")
+	}
+	callback, err := knownhosts.New(file)
+	if err != nil {
+		return nil, fmt.Errorf("cannot load SSH known_hosts at %s, set SSH_KNOWN_HOSTS to a trusted file: %w", file, err)
+	}
+	return callback, nil
+}
+
 // newSSHSFTPClient 创建新的SSH SFTP客户端
 // 建立SSH连接并初始化SFTP客户端
 // 参数:
@@ -1023,12 +1045,20 @@ func newSSHSFTPClient(server SSHServerConfig) (*sshSFTPClient, error) {
 		return nil, fmt.Errorf("解析私钥失败: %w", err)
 	}
 
+	var cfg config.SSHConfig
+	if config.AppConfig != nil {
+		cfg = config.AppConfig.SSH
+	}
+	callback, err := sshHostKeyCallback(cfg)
+	if err != nil {
+		return nil, err
+	}
 	clientConfig := &ssh.ClientConfig{
 		User: normalized.User,
 		Auth: []ssh.AuthMethod{
 			ssh.PublicKeys(signer),
 		},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
+		HostKeyCallback: callback,
 		Timeout:         normalized.Timeout,
 	}
 

@@ -1,0 +1,30 @@
+# Copy to config/config.yaml. Environment variables take precedence.
+server:
+  port: 8080
+db:
+  driver: mysql
+  host: 127.0.0.1
+  port: 3306
+  user: lucky
+  password: "replace_with_mysql_password"
+  dbname: luckydb
+redis:
+  host: 127.0.0.1
+  port: 6379
+  password: ""
+  db: 0
+storage:
+  root: "." # Relative to the startup directory. Contains weights/ and datasets/.
+  baidu_root: /project/luckyProject
+  other_local_root: /project/luckyProject
+cors:
+  allowed_origins: [] # Local development. Or ["https://app.example.org"] or ["*"].
+ssh:
+  known_hosts: "" # Defaults to ~/.ssh/known_hosts
+  insecure_ignore_host_key: false
+baidu_pan:
+  access_token: ""
+  is_svip: false
+  log_path: logs/baiduPanSDK.log
+log:
+  path: logs/server.log

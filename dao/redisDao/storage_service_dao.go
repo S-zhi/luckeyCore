@@ -85,7 +85,7 @@ func AddStorageService(storageServiceName string, storageServiceIP string, stora
 	config.RedisClient.Set(ctx, storageServiceIPKey, storageServiceIP, 0)
 	config.RedisClient.Set(ctx, storageServicePortKey, storageServicePort, 0)
 	config.RedisClient.Set(ctx, storageServiceStateKey, "unknown", 0)
-	config.GetLogger().Info("添加存储服务完成: storageServiceName: %s , storageServiceIP:%s , storageServicePort:%s", storageServiceName, storageServiceIP, storageServicePort)
+	config.GetLogger().Info("添加存储服务完成", "name", storageServiceName, "ip", storageServiceIP, "port", storageServicePort)
 }
 
 // UpdateStorageService 更新存储服务
@@ -99,5 +99,5 @@ func UpdateStorageService(oldStorageServiceName string, storageServiceName strin
 	config.RedisClient.Set(ctx, storageServiceIPKey, storageServiceIP, 0)
 	config.RedisClient.Set(ctx, storageServicePortKey, storageServicePort, 0)
 	config.RedisClient.Set(ctx, storageServiceStateKey, "unknown", 0)
-	config.GetLogger().Info("更新存储服务完成: storageServiceName: %s , storageServiceIP:%s , storageServicePort:%s", storageServiceName, storageServiceIP, storageServicePort)
+	config.GetLogger().Info("更新存储服务完成", "name", storageServiceName, "ip", storageServiceIP, "port", storageServicePort)
 }

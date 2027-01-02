@@ -3,7 +3,7 @@ package v1_test
 import (
 	"bytes"
 	"io"
-	"lucky_project/config"
+	"lucky_project/internal/testutil"
 	"lucky_project/router"
 	"mime/multipart"
 	"net/http"
@@ -18,18 +18,7 @@ import (
 var testRouter *gin.Engine
 
 func TestMain(m *testing.M) {
-	// 切换到项目根目录读取配置
-	os.Chdir("../..")
-
-	// 初始化配置
-	if err := config.InitConfig(); err != nil {
-		panic(err)
-	}
-
-	// 初始化数据库
-	if err := config.InitDB(); err != nil {
-		panic(err)
-	}
+	testutil.InitIntegration("../..")
 
 	// 设置 Gin 为测试模式
 	gin.SetMode(gin.TestMode)

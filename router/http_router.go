@@ -1,9 +1,11 @@
 package router
 
 import (
+	"lucky_project/config"
 	v2 "lucky_project/handler/v1"
 	"net/http"
-	"strings"
+	"regexp"
+	"slices"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -21,20 +23,12 @@ func SetupRouter() *gin.Engine {
 	r.MaxMultipartMemory = 256 << 20 // 256MB
 	r.Use(gin.Logger(), gin.Recovery())
 	_ = r.SetTrustedProxies(nil)
-	r.Use(cors.New(cors.Config{
-		AllowOriginFunc: func(origin string) bool {
-			// 允许本地开发任意端口来源，例如 Vite(5173)、Live Server(5501) 等
-			return strings.HasPrefix(origin, "http://localhost:") ||
-				strings.HasPrefix(origin, "http://127.0.0.1:") ||
-				strings.HasPrefix(origin, "https://localhost:") ||
-				strings.HasPrefix(origin, "https://127.0.0.1:")
-		},
-		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
-		ExposeHeaders:    []string{"Content-Length"},
-		AllowCredentials: true,
-		MaxAge:           12 * time.Hour,
-	}))
+	var origins []string
+	if config.AppConfig != nil {
+		origins = config.AppConfig.CORS.AllowedOrigins
+	}
+	r.Use(cors.New(corsConfig(origins)))
+	r.GET("/health", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
 
 	r.NoRoute(func(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "route not found"})
@@ -92,4 +86,26 @@ func SetupRouter() *gin.Engine {
 	}
 
 	return r
+}
+
+var localOrigin = regexp.MustCompile(`^https?://(localhost|127[.]0[.]0[.]1)(:[0-9]+)?$`)
+
+func corsConfig(origins []string) cors.Config {
+	cfg := cors.Config{
+		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
+		ExposeHeaders:    []string{"Content-Length"},
+		AllowCredentials: true,
+		MaxAge:           12 * time.Hour,
+	}
+	switch {
+	case slices.Contains(origins, "*"):
+		cfg.AllowAllOrigins = true
+		cfg.AllowCredentials = false
+	case len(origins) == 0:
+		cfg.AllowOriginFunc = localOrigin.MatchString
+	default:
+		cfg.AllowOriginFunc = func(origin string) bool { return slices.Contains(origins, origin) }
+	}
+	return cfg
 }

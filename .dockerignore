@@ -1,0 +1,16 @@
+.git
+.github
+.idea
+.env*
+config/config.yaml
+**/*.pem
+**/*.key
+bin
+luckeyCore
+lucky_project
+*.exe
+**/*.log
+**/logs
+uploads
+weights
+datasets
